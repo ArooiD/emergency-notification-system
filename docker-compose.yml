@@ -1,0 +1,411 @@
+x-common-java-opts: &common-java-opts
+                      JAVA_OPTS=-XX:+UseContainerSupport -XX:MaxRAMPercentage=60.0 -Xss256k -XX:MaxMetaspaceSize=30m -XX:+UseG1GC
+
+x-common-java-limits: &common-java-limits
+  mem_limit: 120m
+  mem_reservation: 90m
+  cpus: 0.25
+
+x-common-java-profile: &common-java-profile
+                         SPRING_PROFILES_ACTIVE=docker
+
+x-postgres-limits: &postgres-limits
+  mem_limit: 120m
+  mem_reservation: 80m
+  cpus: 0.25
+  command: >
+    postgres
+    -c shared_buffers=64MB
+    -c effective_cache_size=64MB
+    -c work_mem=4MB
+    -c maintenance_work_mem=16MB
+    -c max_connections=20
+    -c checkpoint_completion_target=0.9
+    -c wal_buffers=1MB
+    -c default_statistics_target=100
+
+x-discovery-env: &discovery-env
+  - SERVER_PORT=8761
+
+
+
+
+
+
+
+services:
+  postgres:
+    <<:
+      *postgres-limits
+    container_name: postgres
+    hostname: postgres
+    image: postgres:alpine3.17
+    restart: always
+    ports:
+      - '5432:5432'
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      PGDATA: /data
+    volumes:
+      - ./data:/data
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U postgres" ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+#  recipient-service-postgres:
+#    <<:
+#      *postgres-limits
+#    container_name: recipient-service-postgres
+#    hostname: recipient-service-postgres
+#    image: postgres:alpine3.17
+#    restart: always
+#    ports:
+#      - '5435:5432'
+#    environment:
+#      POSTGRES_DB: recipient
+#      POSTGRES_USER: postgres
+#      POSTGRES_PASSWORD: postgres
+#      PGDATA: /data
+#      POSTGRES_INITDB_ARGS: "--shared-buffers=64MB"
+#    volumes:
+#      - db-postgres-recipient:/data
+#    healthcheck:
+#      test: [ "CMD-SHELL", "pg_isready -U postgres" ]
+#      interval: 10s
+#      timeout: 5s
+#      retries: 5
+#
+#  template-service-postgres:
+#    <<:
+#      *postgres-limits
+#    container_name: template-service-postgres
+#    hostname: template-service-postgres
+#    image: postgres:alpine3.17
+#    restart: always
+#    ports:
+#      - '5434:5432'
+#    environment:
+#      POSTGRES_DB: template
+#      POSTGRES_USER: postgres
+#      POSTGRES_PASSWORD: postgres
+#      PGDATA: /data
+#      POSTGRES_INITDB_ARGS: "--shared-buffers=64MB"
+#    command: >
+#      postgres
+#      -c wal_level=logical
+#      -c shared_buffers=64MB
+#      -c effective_cache_size=64MB
+#      -c work_mem=4MB
+#      -c max_connections=20
+#    volumes:
+#      - db-postgres-template:/data
+#    healthcheck:
+#      test: [ "CMD-SHELL", "pg_isready -U postgres" ]
+#      interval: 10s
+#      timeout: 5s
+#      retries: 5
+#
+#  notification-service-postgres:
+#    <<:
+#      *postgres-limits
+#    container_name: notification-service-postgres
+#    hostname: notification-service-postgres
+#    image: postgres:alpine3.17
+#    restart: always
+#    ports:
+#      - '5432:5432'
+#    environment:
+#      POSTGRES_DB: notification
+#      POSTGRES_USER: postgres
+#      POSTGRES_PASSWORD: postgres
+#      PGDATA: /data
+#      POSTGRES_INITDB_ARGS: "--shared-buffers=64MB"
+#    volumes:
+#      - db-postgres-notification:/data
+#    healthcheck:
+#      test: [ "CMD-SHELL", "pg_isready -U postgres" ]
+#      interval: 10s
+#      timeout: 5s
+#      retries: 5
+#
+#  shortener-service-postgres:
+#    <<:
+#      *postgres-limits
+#    container_name: shortener-service-postgres
+#    hostname: shortener-service-postgres
+#    image: postgres:alpine3.17
+#    restart: always
+#    ports:
+#      - '5436:5432'
+#    environment:
+#      POSTGRES_DB: shortener
+#      POSTGRES_USER: postgres
+#      POSTGRES_PASSWORD: postgres
+#      PGDATA: /data
+#      POSTGRES_INITDB_ARGS: "--shared-buffers=64MB"
+#    volumes:
+#      - db-postgres-shortener:/data
+#    healthcheck:
+#      test: [ "CMD-SHELL", "pg_isready -U postgres" ]
+#      interval: 10s
+#      timeout: 5s
+#      retries: 5
+#
+#  # ========== KAFKA + ZOOKEEPER (сильно урезаны) ==========
+#
+#  zookeeper:
+#    image: confluentinc/cp-zookeeper:7.3.2
+#    container_name: zookeeper
+#    restart: always
+#    mem_limit: 128m
+#    mem_reservation: 96m
+#    cpus: 0.2
+#    environment:
+#      ZOOKEEPER_CLIENT_PORT: 2181
+#      ZOOKEEPER_TICK_TIME: 2000
+#      KAFKA_HEAP_OPTS: -Xmx128M -Xms128M  # ← Ключевая оптимизация!
+#    healthcheck:
+#      test: [ "CMD", "nc", "-z", "localhost", "2181" ]
+#      interval: 10s
+#      timeout: 5s
+#      retries: 5
+#
+#  broker:
+#    image: confluentinc/cp-kafka:7.3.2
+#    container_name: broker
+#    restart: always
+#    ports:
+#      - "9092:9092"
+#    mem_limit: 256m          # ← Было 512m-1g, стало 256m
+#    mem_reservation: 192m
+#    cpus: 0.5
+#    depends_on:
+#      zookeeper:
+#        condition: service_healthy
+#    environment:
+#      KAFKA_BROKER_ID: 1
+#      KAFKA_ZOOKEEPER_CONNECT: 'zookeeper:2181'
+#      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,PLAINTEXT_INTERNAL:PLAINTEXT
+#      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://localhost:9092,PLAINTEXT_INTERNAL://broker:29092
+#      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+#      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+#      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+#      KAFKA_HEAP_OPTS: -Xmx200M -Xms200M  # ← Ключевая оптимизация!
+#      KAFKA_NUM_IO_THREADS: 2              # ← Меньше потоков = меньше памяти
+#      KAFKA_NUM_NETWORK_THREADS: 2
+#      KAFKA_LOG_RETENTIONHours: 1          # ← Хранить сообщения 1 час, а не 7 дней
+#    healthcheck:
+#      test: [ "CMD", "kafka-broker-api-versions", "--bootstrap-server", "localhost:9092" ]
+#      interval: 15s
+#      timeout: 10s
+#      retries: 5
+#
+#  # ========== INFRASTRUCTURE ==========
+#
+#  discovery-server:
+#    <<:
+#      *common-java-limits
+#    image: v1acheslav/discovery-server:1.0.1
+#    restart: always
+#    ports:
+#      - '8761:8761'
+#    environment:
+#      <<:
+#        *common-java-opts
+#    healthcheck:
+#      test: [ "CMD", "curl", "-f", "http://localhost:8761/actuator/health" ]
+#      interval: 30s
+#      timeout: 10s
+#      retries: 3
+#      start_period: 40s
+#
+#  api-gateway:
+#    <<:
+#      *common-java-limits
+#    image: v1acheslav/api-gateway:1.0.1
+#    restart: always
+#    environment:
+#      <<:
+#        - *common-java-opts
+#        - *common-java-profile
+#    depends_on:
+#      discovery-server:
+#        condition: service_healthy
+#    healthcheck:
+#      test: [ "CMD", "curl", "-f", "http://localhost:8080/actuator/health" ]
+#      interval: 30s
+#      timeout: 10s
+#      retries: 3
+#      start_period: 40s
+#
+#  # ========== JAVA-СЕРВИСЫ (легкие) ==========
+#
+#  security-service:
+#    <<:
+#      *common-java-limits
+#    image: v1acheslav/security-service:1.0.5
+#    restart: always
+#    environment:
+#      <<:
+#        - *common-java-opts
+#        - *common-java-profile
+#    depends_on:
+#      security-service-postgres:
+#        condition: service_healthy
+#      discovery-server:
+#        condition: service_healthy
+#      api-gateway:
+#        condition: service_healthy
+#    healthcheck:
+#      test: [ "CMD", "curl", "-f", "http://localhost:1002/actuator/health" ]
+#      interval: 30s
+#      timeout: 10s
+#      retries: 3
+#      start_period: 60s
+#
+#  file-service:
+#    <<:
+#      *common-java-limits
+#    image: v1acheslav/file-service:1.0.1
+#    restart: always
+#    environment:
+#      <<:
+#        - *common-java-opts
+#        - *common-java-profile
+#    depends_on:
+#      discovery-server:
+#        condition: service_healthy
+#      api-gateway:
+#        condition: service_healthy
+#    healthcheck:
+#      test: [ "CMD", "curl", "-f", "http://localhost:8080/actuator/health" ]
+#      interval: 30s
+#      timeout: 10s
+#      retries: 3
+#      start_period: 40s
+#
+#  telegram-bot-service:
+#    <<:
+#      *common-java-limits
+#    image: v1acheslav/telegram-bot-service:1.0.1
+#    restart: always
+#    environment:
+#      <<:
+#        - *common-java-opts
+#    healthcheck:
+#      test: [ "CMD", "curl", "-f", "http://localhost:8080/actuator/health" ]
+#      interval: 30s
+#      timeout: 10s
+#      retries: 3
+#      start_period: 40s
+#
+#  # ========== JAVA-СЕРВИСЫ (средние, с Kafka) ==========
+#
+#  recipient-service:
+#    image: v1acheslav/recipient-service:1.0.3
+#    restart: always
+#    mem_limit: 150m          # ← Чуть больше, т.к. работает с Kafka
+#    mem_reservation: 110m
+#    cpus: 0.3
+#    environment:
+#      <<:
+#        - *common-java-opts
+#        - *common-java-profile
+#    depends_on:
+#      recipient-service-postgres:
+#        condition: service_healthy
+#      discovery-server:
+#        condition: service_healthy
+#      api-gateway:
+#        condition: service_healthy
+#      broker:
+#        condition: service_healthy
+#    healthcheck:
+#      test: [ "CMD", "curl", "-f", "http://localhost:8081/actuator/health" ]
+#      interval: 30s
+#      timeout: 10s
+#      retries: 3
+#      start_period: 60s
+#
+#  template-service:
+#    image: v1acheslav/template-service:1.0.3
+#    restart: always
+#    mem_limit: 150m
+#    mem_reservation: 110m
+#    cpus: 0.3
+#    environment:
+#      <<:
+#        - *common-java-opts
+#        - *common-java-profile
+#    depends_on:
+#      template-service-postgres:
+#        condition: service_healthy
+#      discovery-server:
+#        condition: service_healthy
+#      api-gateway:
+#        condition: service_healthy
+#      broker:
+#        condition: service_healthy
+#    healthcheck:
+#      test: [ "CMD", "curl", "-f", "http://localhost:8082/actuator/health" ]
+#      interval: 30s
+#      timeout: 10s
+#      retries: 3
+#      start_period: 60s
+#
+#  notification-service:
+#    image: v1acheslav/notification-service:1.0.3
+#    restart: always
+#    mem_limit: 150m
+#    mem_reservation: 110m
+#    cpus: 0.3
+#    environment:
+#      <<:
+#        - *common-java-opts
+#        - *common-java-profile
+#    depends_on:
+#      notification-service-postgres:
+#        condition: service_healthy
+#      discovery-server:
+#        condition: service_healthy
+#      api-gateway:
+#        condition: service_healthy
+#      broker:
+#        condition: service_healthy
+#    healthcheck:
+#      test: [ "CMD", "curl", "-f", "http://localhost:8083/actuator/health" ]
+#      interval: 30s
+#      timeout: 10s
+#      retries: 3
+#      start_period: 60s
+#
+#  sender-service:
+#    <<:
+#      *common-java-limits
+#    image: v1acheslav/sender-service:1.0.3
+#    restart: always
+#    environment:
+#      <<:
+#        - *common-java-opts
+#        - *common-java-profile
+#    depends_on:
+#      discovery-server:
+#        condition: service_healthy
+#      broker:
+#        condition: service_healthy
+#    healthcheck:
+#      test: [ "CMD", "curl", "-f", "http://localhost:8080/actuator/health" ]
+#      interval: 30s
+#      timeout: 10s
+#      retries: 3
+#      start_period: 40s
+#
+#volumes:
+#  db-postgres-security: { }
+#  db-postgres-template: { }
+#  db-postgres-recipient: { }
+#  db-postgres-notification: { }
+#  db-postgres-shortener: { }
