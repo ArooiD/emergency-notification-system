@@ -1,0 +1,1 @@
+FROM keycloak:25.0.0

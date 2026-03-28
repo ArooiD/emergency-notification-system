@@ -45,7 +45,7 @@
 
 ## Architecture Diagram
 
-![](images/architecture-diagram.png)
+![](docs/images/architecture-diagram.png)
 
 ##
 
@@ -98,7 +98,7 @@ can make informed decisions based on the client's identity.
 
 ### Code Coverage: 29%
 
-![](images/code-coverage.png)
+![](docs/images/code-coverage.png)
 
 ### Endpoints documentation
 
@@ -106,12 +106,12 @@ can make informed decisions based on the client's identity.
 > Explore endpoints and their functionalities conveniently through
 > this [link](http://localhost:8080/webjars/swagger-ui/index.html).
 
-![](images/security-docs.png)
+![](docs/images/security-docs.png)
 
-![](images/recipient-docs.png)
+![](docs/images/recipient-docs.png)
 
-![](images/template-docs.png)
+![](docs/images/template-docs.png)
 
-![](images/notification-docs.png)
+![](docs/images/notification-docs.png)
 
-![](images/file-docs.png)
+![](docs/images/file-docs.png)

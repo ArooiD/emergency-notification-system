@@ -1,15 +1,20 @@
 rootProject.name = 'emergency-notification-system'
 
-include 'security-service'
-include 'recipient-service'
-include 'template-service'
-include 'notification-service'
-include 'file-service'
+//include ':gateway:ems-api-gateway'
 
-include 'api-gateway'
-include 'discovery-server'
-include 'telegram-bot-server'
+include ':infra:ems-config-infra'
+include ':infra:ems-discovery-server'
+include ':infra:ems-keycloak-infra'
+include ':infra:ems-postgres-infra'
+include ':infra:ems-rebalancer-infra'
+include ':infra:ems-sender-infra'
+include ':infra:ems-telegram-infra'
+include ':infra:ems-url-shortener-infra'
 
-include 'sender'
-include 'rebalancer'
-include 'url-shortener'
+//include ':service:ems-file-service'
+//include ':service:ems-notification-service'
+//include ':service:ems-recipient-service'
+//include ':service:ems-security-service'
+//include ':service:ems-template-service'
+
+

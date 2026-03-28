@@ -1,5 +1,0 @@
-ext {
-    versions = [
-            swagger: '2.0.4'
-    ]
-}
