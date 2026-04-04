@@ -1,22 +1,18 @@
 services:
-  ems-postgres:
-    container_name: postgres
-    build: ../infra/ems-postgres-infra
-    image: ems/postgres:latest
-    restart: always
-    ports:
-      - '5432:5432'
+  ems-keycloak:
+    image: ems/keycloak:latest
+    container_name: keycloak
     environment:
-      POSTGRES_USER: postgres      POSTGRES_PASSWORD: postgres
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: admin
+
+  ems-postgres:
+    image: ems/postgres:latest
+    container_name: postgres
+    shm_size: 128mb
+    restart: always
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
     volumes:
       - ../data/postgres:/data
-
-#  ems-keycloak:
-#    container_name: keycloak
-#    build: ../infra/ems-keycloak-infra
-#    image: ems/keycloak:latest
-#    restart: always
-#    ports:
-#      - '8080:8080'
-#    volumes:
-#      - ../data/keycloak:/data

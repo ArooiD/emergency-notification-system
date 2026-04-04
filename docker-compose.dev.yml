@@ -1,0 +1,7 @@
+include:
+  - compose/gateway.docker-compose.yml
+  - compose/gateway.docker-compose.dev.yml
+  - compose/infra.docker-compose.yml
+  - compose/infra.docker-compose.dev.yml
+  - compose/service.docker-compose.yml
+  - compose/service.docker-compose.dev.yml

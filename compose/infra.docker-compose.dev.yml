@@ -1,0 +1,10 @@
+services:
+  ems-keycloak:
+    build: ../infra/ems-keycloak-infra
+    ports:
+      - '8888:8080'
+
+  ems-postgres:
+    build: ../infra/ems-postgres-infra
+    ports:
+      - '5432:5432'
